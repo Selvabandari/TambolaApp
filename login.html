@@ -2,46 +2,164 @@
 <html>
 <head>
     <title>Tambola Login</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#3498db">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3498db">
     <style>
-        body { font-family: Arial, sans-serif; background:#f4f6f8; padding:50px; }
-        .login-box {
-            width: 300px; margin:auto; background:#fff; padding:20px; border-radius:8px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        /* --- BODY & BACKGROUND --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
         }
-        input { width: 100%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid #ccc; }
-        button { width: 100%; padding:10px; background:#3498db; color:#fff; border:none; border-radius:5px; cursor:pointer; }
-        button:hover { background:#2980b9; }
+
+        /* --- CONTAINER BOX --- */
+        .box {
+            width: 350px;
+            background: #ffffffee; /* slightly transparent white */
+            padding: 30px 25px;
+            border-radius: 15px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 30px rgba(0,0,0,0.25);
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            color: #333;
+            font-weight: 700;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            outline: none;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+        input:focus {
+            border-color: #3498db;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: #3498db;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+
+        /* optional: small link text */
+        .small-text {
+            font-size: 14px;
+            color: #555;
+            margin-top: 10px;
+        }
+
+        /* Hide login box initially */
+        #loginBox { display: none; }
     </style>
-
-
 </head>
 <body>
 
-<div class="login-box">
+<!-- SIGNUP BOX -->
+<div class="box" id="signupBox">
+    <h2>Sign Up</h2>
+    <input type="text" id="signupUsername" placeholder="Username / Email / Phone">
+    <input type="password" id="signupPassword" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+</div>
+
+<!-- LOGIN BOX -->
+<div class="box" id="loginBox">
     <h2>Login</h2>
-    <input type="text" id="username" placeholder="Username">
-    <input type="password" id="password" placeholder="Password">
+    <input type="text" id="loginUsername" placeholder="Username / Email / Phone">
+    <input type="password" id="loginPassword" placeholder="Password">
     <button onclick="login()">Login</button>
 </div>
 
 <script>
-    // ✅ Set your credentials here
-    const USERNAME = "admin";
-    const PASSWORD = "1234";
+    // -------------------- PAGE LOAD --------------------
+    window.onload = function() {
+        const storedUsername = localStorage.getItem("username");
+        const storedPassword = localStorage.getItem("password");
 
+        if(storedUsername && storedPassword){
+            // Credentials exist, show login
+            document.getElementById("signupBox").style.display = "none";
+            document.getElementById("loginBox").style.display = "block";
+        } else {
+            // No credentials, show signup
+            document.getElementById("signupBox").style.display = "block";
+            document.getElementById("loginBox").style.display = "none";
+        }
+    }
+
+    // -------------------- SIGNUP --------------------
+    function signup() {
+        const username = document.getElementById("signupUsername").value.trim();
+        const password = document.getElementById("signupPassword").value.trim();
+
+        if(username === "" || password === "") {
+            alert("Please enter both username and password.");
+            return;
+        }
+
+        // Save credentials in localStorage
+        localStorage.setItem("username", username);
+        localStorage.setItem("password", password);
+        alert("Signup successful! Please login now.");
+
+        // Hide signup, show login
+        document.getElementById("signupBox").style.display = "none";
+        document.getElementById("loginBox").style.display = "block";
+
+        // Clear signup fields
+        document.getElementById("signupUsername").value = "";
+        document.getElementById("signupPassword").value = "";
+    }
+
+    // -------------------- LOGIN --------------------
     function login() {
-        const user = document.getElementById("username").value.trim();
-        const pass = document.getElementById("password").value.trim();
+        const inputUsername = document.getElementById("loginUsername").value.trim();
+        const inputPassword = document.getElementById("loginPassword").value.trim();
 
-        if(user === USERNAME && pass === PASSWORD) {
+        const storedUsername = localStorage.getItem("username");
+        const storedPassword = localStorage.getItem("password");
+
+        if(inputUsername === storedUsername && inputPassword === storedPassword){
             localStorage.setItem("isLoggedIn", "true");
             window.location.href = "index.html"; // redirect to your game
         } else {
-            alert("Invalid credentials!");
+            alert("Invalid username or password!");
         }
     }
+
+    // -------------------- LOGOUT --------------------
+    function logout() {
+        localStorage.removeItem("isLoggedIn");
+        window.location.href = "login.html";
+    }
 </script>
+
 </body>
 </html>
