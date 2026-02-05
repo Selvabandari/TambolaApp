@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tambola Login</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3498db">
+    <style>
+        body { font-family: Arial, sans-serif; background:#f4f6f8; padding:50px; }
+        .login-box {
+            width: 300px; margin:auto; background:#fff; padding:20px; border-radius:8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        input { width: 100%; padding:10px; margin:10px 0; border-radius:5px; border:1px solid #ccc; }
+        button { width: 100%; padding:10px; background:#3498db; color:#fff; border:none; border-radius:5px; cursor:pointer; }
+        button:hover { background:#2980b9; }
+    </style>
+
+
+</head>
+<body>
+
+<div class="login-box">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<script>
+    // ✅ Set your credentials here
+    const USERNAME = "admin";
+    const PASSWORD = "1234";
+
+    function login() {
+        const user = document.getElementById("username").value.trim();
+        const pass = document.getElementById("password").value.trim();
+
+        if(user === USERNAME && pass === PASSWORD) {
+            localStorage.setItem("isLoggedIn", "true");
+            window.location.href = "index.html"; // redirect to your game
+        } else {
+            alert("Invalid credentials!");
+        }
+    }
+</script>
+</body>
+</html>

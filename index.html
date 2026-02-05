@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tambola – Professional UI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3498db">
+    <style>
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 20px;
+            color: #333;
+        }
+        h2, h3 { margin-top: 25px; color: #2c3e50; }
+        .card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            padding: 8px 10px;
+            margin: 6px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        button { cursor: pointer; border: none; }
+        .btn-primary { background: #3498db; color: #fff; }
+        .btn-success { background: #2ecc71; color: #fff; }
+        .btn-danger  { background: #e74c3c; color: #fff; }
+        .btn-warning { background: #f39c12; color: #fff; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th { background: #34495e; color: #fff; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        .frozen { color: #999; background: #f1f1f1; }
+        #totalBalance, #totalPrize { font-weight: bold; margin-top: 10px; }
+        .winner-box div { margin: 4px 0; }
+        .logout-btn { float: right; background: #e74c3c; color: #fff; margin-bottom: 10px; }
+        .clear-btn { float: right; background: #f39c12; color: #fff; margin-right: 10px; }
+        .game-history-table th { text-align: left; }
+    </style>
+
+</head>
+<body>
+
+<!-- ✅ Logout and Clear Buttons -->
+<button class="clear-btn" onclick="clearAll()">Clear</button>
+<button class="logout-btn" onclick="logout()">Logout</button>
+
+<div class="card">
+    <h2>Add Player</h2>
+    <select id="fixedPlayers">
+        <option value="">-- Select Fixed Player --</option>
+    </select>
+    <button class="btn-primary" onclick="addFixedPlayer()">Add</button><br>
+    <input type="text" id="playerInput" placeholder="Or Enter New Player Name">
+    <button class="btn-primary" onclick="addPlayer()">Add Player</button>
+</div>
+
+<div class="card">
+    <h2>Ticket Cost</h2>
+    <input type="number" id="ticketCost" placeholder="Ticket cost">
+
+    <h3>Prizes</h3>
+    <input type="number" id="fast5" placeholder="Fast 5 amount" oninput="updatePrizeTotal()">
+    <input type="number" id="line1" placeholder="1st Line amount" oninput="updatePrizeTotal()">
+    <input type="number" id="line2" placeholder="2nd Line amount" oninput="updatePrizeTotal()">
+    <input type="number" id="line3" placeholder="3rd Line amount" oninput="updatePrizeTotal()">
+    <input type="number" id="full" placeholder="Full House amount" oninput="updatePrizeTotal()">
+
+    <div id="totalPrize">Total Prize: 0</div>
+
+    <br>
+    <button class="btn-success" onclick="startGame()">Start Game</button>
+    <button class="btn-warning" onclick="newGame()">New Game</button>
+    <button class="btn-primary" onclick="useSameSettings()">Use Same Settings</button>
+</div>
+
+<div class="card">
+    <h3>Give Prize</h3>
+    <div id="winnerCheckboxes" class="winner-box"></div><br>
+
+    <button id="btn-fast5" class="btn-primary" onclick="givePrize('fast5')">Fast 5</button>
+    <button id="btn-line1" class="btn-primary" onclick="givePrize('line1')">1st Line</button>
+    <button id="btn-line2" class="btn-primary" onclick="givePrize('line2')">2nd Line</button>
+    <button id="btn-line3" class="btn-primary" onclick="givePrize('line3')">3rd Line</button>
+    <button id="btn-full" class="btn-danger" onclick="givePrize('full')">Full House</button>
+</div>
+
+<div class="card">
+    <h3>
+        Balances
+        <button class="btn-warning" onclick="undoBalances()">Undo All Prizes</button>
+    </h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Balance</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="playersTable"></tbody>
+    </table>
+
+    <div id="totalBalance">Total Balance: 0</div>
+</div>
+
+<div class="card">
+    <h3>Game History</h3>
+    <div id="gameHistory"></div>
+</div>
+
+<script>
+/* ✅ LOGIN CHECK */
+if(localStorage.getItem("isLoggedIn")!=="true"){
+    alert("Please login first!");
+    window.location.href="login.html";
+}
+
+/* ✅ LOGOUT FUNCTION */
+function logout(){
+    localStorage.removeItem("isLoggedIn");
+    window.location.href="login.html";
+}
+
+/* ✅ CLEAR ALL DATA */
+function clearAll(){
+    if(confirm("Clear all data including balances, prizes, and history?")){
+        localStorage.removeItem("players");
+        localStorage.removeItem("preGameBalances");
+        localStorage.removeItem("prizeGiven");
+        localStorage.removeItem("lastSettings");
+        localStorage.removeItem("gameHistoryData");
+        location.reload();
+    }
+}
+
+/* ------------------- GAME LOGIC ------------------- */
+let players = JSON.parse(localStorage.getItem("players"))||[];
+let preGameBalances = JSON.parse(localStorage.getItem("preGameBalances"))||null;
+let prizeGiven = JSON.parse(localStorage.getItem("prizeGiven"))||{ fast5:false,line1:false,line2:false,line3:false,full:false };
+let lastSettings = JSON.parse(localStorage.getItem("lastSettings"))||null;
+let gameHistoryData = JSON.parse(localStorage.getItem("gameHistoryData"))||[];
+
+/* ------------------- FIXED PLAYERS ------------------- */
+const fixedPlayersList=["Anand","Chinna Ramesh","Chintu","Pandu","Selva","Ramesh","kiran","Raju","Nani","Kiran Pad","Prabhu","Srinu","Subhaker","Suresh","Shabaz"];
+const fixedPlayersSelect=document.getElementById("fixedPlayers");
+fixedPlayersList.forEach(name=>{
+    let opt=document.createElement("option");
+    opt.value=name;
+    opt.text=name;
+    fixedPlayersSelect.add(opt);
+});
+
+function savePlayers(){
+    localStorage.setItem("players",JSON.stringify(players));
+    localStorage.setItem("preGameBalances",JSON.stringify(preGameBalances));
+    localStorage.setItem("prizeGiven",JSON.stringify(prizeGiven));
+    localStorage.setItem("lastSettings",JSON.stringify(lastSettings));
+    localStorage.setItem("gameHistoryData",JSON.stringify(gameHistoryData));
+}
+
+function addFixedPlayer(){
+    const name=fixedPlayersSelect.value;
+    if(!name) return;
+    if(players.some(p=>p.name===name)){
+        alert(name+" is already added!");
+        return;
+    }
+    players.push({ name,balance:0,active:true });
+    savePlayers();
+    render();
+}
+
+function addPlayer(){
+    const name=playerInput.value.trim();
+    if(!name) return;
+    if(players.some(p=>p.name===name)){
+        alert(name+" is already added!");
+        return;
+    }
+    players.push({ name,balance:0,active:true });
+    playerInput.value="";
+    savePlayers();
+    render();
+}
+
+function toggleFreeze(i){
+    players[i].active=!players[i].active;
+    savePlayers();
+    render();
+}
+
+function updatePrizeTotal(){
+    const total=(+fast5.value||0)+(+line1.value||0)+(+line2.value||0)+(+line3.value||0)+(+full.value||0);
+    totalPrize.innerText="Total Prize: "+total;
+}
+
+function startGame(){
+    if(ticketDeducted) return;
+    const cost=Number(ticketCost.value);
+    if(!cost) return;
+    const activeCount=players.filter(p=>p.active).length;
+    const expected=cost*activeCount;
+    const prizeTotal=(+fast5.value||0)+(+line1.value||0)+(+line2.value||0)+(+line3.value||0)+(+full.value||0);
+    if(prizeTotal!==expected){ alert("Prize total must be "+expected); return; }
+
+    preGameBalances=players.map(p=>p.balance);
+    lastSettings={ ticketCost:cost, fast5:fast5.value, line1:line1.value, line2:line2.value, line3:line3.value, full:full.value };
+
+    players.forEach(p=>{ if(p.active)p.balance-=cost; });
+    ticketDeducted=true;
+    ticketCost.disabled=true;
+    ["fast5","line1","line2","line3","full"].forEach(id=>document.getElementById(id).disabled=true);
+
+    savePlayers();
+    render();
+}
+
+function useSameSettings(){
+    if(!lastSettings) return;
+    ticketCost.value=lastSettings.ticketCost;
+    fast5.value=lastSettings.fast5;
+    line1.value=lastSettings.line1;
+    line2.value=lastSettings.line2;
+    line3.value=lastSettings.line3;
+    full.value=lastSettings.full;
+    updatePrizeTotal();
+}
+
+function givePrize(prizeId){
+    if(prizeGiven[prizeId]) return;
+    const selected=[...document.querySelectorAll(".winner-check:checked")].map(cb=>Number(cb.value));
+    if(!selected.length) return;
+
+    const amt=Number(document.getElementById(prizeId).value)/selected.length;
+    selected.forEach(i=>players[i].balance+=amt);
+    prizeGiven[prizeId]=true;
+
+    // Save winners to game history (keeping last 5 games)
+    let lastGame=gameHistoryData.length>0?gameHistoryData[gameHistoryData.length-1]:null;
+    if(!lastGame || lastGame.gameCompleted){
+        // start new game
+        let nextGameNumber=(gameHistoryData.length>0?gameHistoryData[gameHistoryData.length-1].game:0)+1;
+        gameHistoryData.push({
+            game:nextGameNumber,
+            prizes:{ fast5:[], line1:[], line2:[], line3:[], full:[] },
+            gameCompleted:false
+        });
+        lastGame=gameHistoryData[gameHistoryData.length-1];
+    }
+
+    lastGame.prizes[prizeId]=selected.map(i=>players[i].name);
+
+    // Check if all prizes given => mark game complete
+    if(Object.values(lastGame.prizes).every(arr=>arr.length>0)){
+        lastGame.gameCompleted=true;
+    }
+
+    // Keep only last 5 games
+    if(gameHistoryData.length>5) gameHistoryData.shift();
+
+    savePlayers();
+    render();
+}
+
+function undoBalances(){
+    if(!preGameBalances) return;
+    players.forEach((p,i)=>p.balance=preGameBalances[i]);
+    for(let k in prizeGiven){
+        prizeGiven[k]=false;
+        document.getElementById("btn-"+k).disabled=false;
+    }
+    savePlayers();
+    render();
+}
+
+function newGame(){
+    const total=players.reduce((sum,p)=>sum+p.balance,0);
+    if(total!==0){ alert("Total balance must be 0 before starting a new game"); return; }
+    resetGameState(false);
+    ticketCost.value="";
+    ["fast5","line1","line2","line3","full"].forEach(id=>document.getElementById(id).value="");
+    updatePrizeTotal();
+    gameHistoryData=[];
+    savePlayers();
+}
+
+function resetGameState(restoreBalances=false){
+    if(restoreBalances && preGameBalances){
+        players.forEach((p,i)=>p.balance=preGameBalances[i]);
+    }
+    ticketDeducted=false;
+    preGameBalances=null;
+    for(let k in prizeGiven){
+        prizeGiven[k]=false;
+        document.getElementById("btn-"+k).disabled=false;
+    }
+    ticketCost.disabled=false;
+    ["fast5","line1","line2","line3","full"].forEach(id=>document.getElementById(id).disabled=false);
+}
+
+function render(){
+    playersTable.innerHTML="";
+    winnerCheckboxes.innerHTML="";
+    gameHistory.innerHTML="";
+    let total=0;
+    players.forEach((p,i)=>{
+        total+=p.balance;
+        playersTable.innerHTML+=`
+            <tr class="${p.active?'':'frozen'}">
+                <td>${p.name}</td>
+                <td>${p.balance}</td>
+                <td>
+                    <button class="btn-warning" onclick="toggleFreeze(${i})">
+                        ${p.active?'Freeze':'Unfreeze'}
+                    </button>
+                </td>
+            </tr>`;
+        if(p.active){
+            winnerCheckboxes.innerHTML+=`
+                <div>
+                    <input type="checkbox" class="winner-check" value="${i}"> ${p.name}
+                </div>`;
+        }
+    });
+    totalBalance.innerText="Total Balance: "+total;
+
+    // Render game history as neat tables
+    gameHistoryData.forEach(g=>{
+        let tbl=document.createElement("table");
+        tbl.className="game-history-table";
+        tbl.innerHTML=`<thead>
+            <tr><th colspan="2">Game ${g.game}</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Fast 5</td><td>${(g.prizes.fast5||[]).join(", ") || "-"}</td></tr>
+            <tr><td>1st Line</td><td>${(g.prizes.line1||[]).join(", ") || "-"}</td></tr>
+            <tr><td>2nd Line</td><td>${(g.prizes.line2||[]).join(", ") || "-"}</td></tr>
+            <tr><td>3rd Line</td><td>${(g.prizes.line3||[]).join(", ") || "-"}</td></tr>
+            <tr><td>Full House</td><td>${(g.prizes.full||[]).join(", ") || "-"}</td></tr>
+        </tbody>`;
+        gameHistory.appendChild(tbl);
+    });
+}
+
+// Initial render
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(() => console.log('Service Worker registered'))
+      .catch((err) => console.error('SW registration failed', err));
+  });
+}
+</script>
+
+</body>
+</html>
